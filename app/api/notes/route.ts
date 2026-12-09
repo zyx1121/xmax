@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto"
+import { randomUUID, timingSafeEqual } from "node:crypto"
 
 import { addNote, deleteNote, listNotes, NAME_MAX, TEXT_MAX } from "@/lib/notes"
 
@@ -8,11 +8,36 @@ export function GET() {
   return Response.json({ notes: listNotes() })
 }
 
-// At most 10 notes a minute from one address keeps the tree from being
-// flooded. A whole lab shares one address, so the limit stays loose.
-const recent = new Map<string, number[]>()
+// Each device may post 1000 notes a minute. A device is a random id the site
+// keeps in a cookie, so a whole lab behind one address is not limited as one.
+// One address may still post at most 10000 a minute, so a script that drops
+// the cookie cannot flood the tree.
 const WINDOW_MS = 60_000
-const PER_WINDOW = 10
+const PER_DEVICE = 1000
+const PER_ADDRESS = 10_000
+const DEVICE_COOKIE = "xmax_device"
+const byDevice = new Map<string, number[]>()
+const byAddress = new Map<string, number[]>()
+
+function within(
+  seen: Map<string, number[]>,
+  key: string,
+  max: number,
+  now: number
+) {
+  const times = (seen.get(key) ?? []).filter((t) => now - t < WINDOW_MS)
+  seen.set(key, times)
+  if (seen.size > 10_000) seen.clear()
+  return times.length < max
+}
+
+function deviceOf(request: Request) {
+  const cookie = request.headers.get("cookie") ?? ""
+  const found = cookie.match(
+    /(?:^|;\s*)xmax_device=([0-9a-f-]{36})(?:;|$)/
+  )?.[1]
+  return { id: found ?? randomUUID(), fresh: !found }
+}
 
 function clean(value: unknown, max: number) {
   if (typeof value !== "string") return ""
@@ -42,23 +67,32 @@ export async function POST(request: Request) {
       { status: 400 }
     )
   }
-  const ip =
+  const address =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
     request.headers.get("x-real-ip") ??
     "local"
-  const now = Date.now()
-  const times = (recent.get(ip) ?? []).filter((t) => now - t < WINDOW_MS)
-  if (times.length >= PER_WINDOW) {
-    return Response.json(
-      { error: "Wait a few seconds before the next note." },
-      { status: 429 }
+  const device = deviceOf(request)
+  const headers = new Headers()
+  if (device.fresh) {
+    headers.set(
+      "set-cookie",
+      `${DEVICE_COOKIE}=${device.id}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`
     )
   }
-  times.push(now)
-  recent.set(ip, times)
-  if (recent.size > 10_000) recent.clear()
+  const now = Date.now()
+  if (
+    !within(byDevice, device.id, PER_DEVICE, now) ||
+    !within(byAddress, address, PER_ADDRESS, now)
+  ) {
+    return Response.json(
+      { error: "Wait a few seconds before the next note." },
+      { status: 429, headers }
+    )
+  }
+  byDevice.get(device.id)!.push(now)
+  byAddress.get(address)!.push(now)
   const note = addNote({ name, text, theta: ((theta % 360) + 360) % 360, h })
-  return Response.json({ note }, { status: 201 })
+  return Response.json({ note }, { status: 201, headers })
 }
 
 function isOwner(request: Request) {
