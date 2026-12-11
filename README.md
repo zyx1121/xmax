@@ -5,6 +5,9 @@
 <p><strong>A shared Christmas tree where anyone sticks a note.</strong></p>
 
 [![CI](https://img.shields.io/github/actions/workflow/status/zyx1121/xmax/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/zyx1121/xmax/actions)
+[![License](https://img.shields.io/github/license/zyx1121/xmax?style=flat-square)](LICENSE)
+
+**English** | [繁體中文](README.zh-TW.md) | [简体中文](README.zh-CN.md)
 
 </div>
 
@@ -107,6 +110,10 @@ Headless Chromium draws WebGL only with SwiftShader, which the script turns on. 
 ### Deploy
 
 A merge to main ships the image built in the pull request to VM 117 through land (`.github/workflows/release.yml`); `deploy/carrel-start.sh` points the Compose stack in `/opt/xmax` at the new image.
+
+## License
+
+[MIT](LICENSE). The 3D models keep their own license, listed under Credits.
 
 ## Credits
 
