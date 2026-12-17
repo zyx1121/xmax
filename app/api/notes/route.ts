@@ -1,6 +1,13 @@
 import { timingSafeEqual } from "node:crypto"
 
-import { addNote, deleteNote, getCelebration, listNotes, NAME_MAX, TEXT_MAX } from "@/lib/notes"
+import {
+  addNote,
+  deleteNote,
+  getCelebration,
+  listNotes,
+  NAME_MAX,
+  TEXT_MAX,
+} from "@/lib/notes"
 import { freeSpot } from "@/lib/scene"
 import scene from "@/public/scene.json"
 
@@ -59,7 +66,8 @@ export async function POST(request: Request) {
   if (recent.size > 10_000) recent.clear()
   // Allocate against the latest database state on the server, not a
   // potentially stale note list in each visitor's browser.
-  const safeFrame = ((Math.round(frame) % scene.frames) + scene.frames) % scene.frames
+  const safeFrame =
+    ((Math.round(frame) % scene.frames) + scene.frames) % scene.frames
   const spot = freeSpot(scene, safeFrame, listNotes())
   const note = addNote({ name, text, ...spot })
   return Response.json({ note }, { status: 201 })
