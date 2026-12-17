@@ -259,7 +259,9 @@ export function Tree({
       <main className="relative flex h-dvh flex-col items-center justify-center gap-2 overflow-hidden pt-4 pb-2">
         <h1 className="sr-only">Christmas Tree</h1>
         <Countdown />
-        <div className="pointer-events-none absolute inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[170] flex items-center justify-between">
+        <div
+          className="pointer-events-none absolute inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[170] flex items-center justify-between"
+        >
           <button
             type="button"
             onClick={() => setHostOpen(true)}
@@ -553,7 +555,9 @@ function NotesWall({
       <section className="rounded-3xl bg-[var(--bg)] p-4 shadow-2xl">
         <header className="mb-3 text-center">
           <h2 className="text-2xl font-bold">All notes</h2>
-          <p className="text-sm opacity-70">{notes.length} messages on the tree</p>
+          <p className="text-sm opacity-70">
+            {notes.length} messages on the tree
+          </p>
         </header>
         {notes.length === 0 ? (
           <p className="py-12 text-center text-lg">Be the first to leave a note!</p>
@@ -571,7 +575,9 @@ function NotesWall({
                   <span className="line-clamp-4 text-lg leading-snug break-words">
                     {note.text}
                   </span>
-                  <span className="mt-2 text-right text-sm font-bold">{note.name}</span>
+                  <span className="mt-2 text-right text-sm font-bold">
+                    {note.name}
+                  </span>
                 </span>
               </button>
             ))}
@@ -629,9 +635,13 @@ function HostControl({
         <div className="mb-3 text-5xl">🎄</div>
         <h2 className="mb-2 text-2xl font-bold">Host controls</h2>
         <p className="mb-5 text-base opacity-75">
-          Enter the host key to send a Christmas greeting to everyone viewing the tree.
+          Enter the host key to send a Christmas greeting to everyone viewing
+          the tree.
         </p>
-        <label htmlFor="host-key" className="mb-2 block text-left text-sm font-bold">
+        <label
+          htmlFor="host-key"
+          className="mb-2 block text-left text-sm font-bold"
+        >
           Host key
         </label>
         <input
@@ -643,7 +653,11 @@ function HostControl({
           className="w-full rounded-xl border border-[var(--ink)]/20 bg-transparent px-3 py-2 text-base outline-none focus:border-[var(--ink)]/60"
           required
         />
-        {error && <p role="alert" className="mt-3 text-sm text-[var(--error)]">{error}</p>}
+        {error && (
+          <p role="alert" className="mt-3 text-sm text-[var(--error)]">
+            {error}
+          </p>
+        )}
         <button
           type="submit"
           disabled={busy || !token}
