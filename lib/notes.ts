@@ -89,9 +89,10 @@ export function getCelebration(): Celebration | null {
 }
 
 export function startCelebration(): Celebration {
-  return open()
+  const row = open()
     .prepare(
       "INSERT INTO celebrations (started_at) VALUES (?) RETURNING id, started_at AS startedAt"
     )
     .get(Date.now()) as Celebration
+  return { ...row }
 }
