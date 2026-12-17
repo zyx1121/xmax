@@ -16,8 +16,9 @@ Open [xmax.zyx.tw](https://xmax.zyx.tw), press the star, write a note and sign i
 
 - **Turn the tree**: drag it, or let it turn by itself; the scene is baked in Blender and drawn live with three.js, so phones turn it at full frame rate
 - **Write a note**: press the star; the nickname is kept in the browser, with no sign-in
-- **Read every note**: a looping row along the bottom turns the tree to the note in the center, and a tap opens it
+- **Read every note**: a looping row along the bottom shows the seven newest notes; the All notes view lists every message, and a tap opens it
 - **Share a note**: each note has its own address, `/n/<id>`, with a preview picture of the note for chat apps
+- **Celebrate together**: the host can trigger a shared Merry Christmas animation for everyone viewing the tree
 - **See it at night**: the page follows the system theme, and in the dark the tree dims and its lights twinkle
 - **Count the days**: the top of the page counts down to Christmas by your own clock
 
@@ -40,7 +41,7 @@ Open http://localhost:3000 and the tree loads; notes go to `data/xmas.db`.
 
 | Key                      | Sets                                                                           | Default                        |
 | ------------------------ | ------------------------------------------------------------------------------ | ------------------------------ |
-| `XMAX_TOKEN`             | Bearer token that may delete notes, 32+ characters; deleting is off when empty | empty                          |
+| `XMAX_TOKEN`             | 32+ character bearer token for owner-only note deletion and the shared celebration button | empty                          |
 | `DATA_DIR`               | Directory of the SQLite file `xmas.db`                                         | `data/` (`/data` in the image) |
 | `XMAX_VERSION`           | Image tag that `compose.yaml` runs                                             | `latest`                       |
 | `XMAX_BIND`, `XMAX_PORT` | Address and port the container publishes                                       | `127.0.0.1`, `3000`            |
@@ -68,7 +69,7 @@ Facts for coding agents and LLM tools. The rules for changing the code are in [A
 - **Verify**: `curl -s localhost:3000/api/health` prints `ok`
 - **Config**: `XMAX_TOKEN`, `DATA_DIR`
 - **Secrets**: `XMAX_TOKEN` in the server's `/opt/xmax/.env`
-- **Limits**: at most 10 notes a minute from one address; 140 characters a note, 20 a name
+- **Limits**: at most 300 notes a minute from one address; 140 characters a note, 20 a name
 
 ## Development
 
