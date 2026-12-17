@@ -73,7 +73,6 @@ export function getNote(id: number): Note | undefined {
   return row && { ...row }
 }
 
-
 export type Celebration = {
   id: number
   startedAt: number
