@@ -194,3 +194,65 @@ body {
     scale: 0.55;
   }
 }
+
+
+/* A host-triggered greeting shared by everyone viewing the tree. */
+.celebration-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 2rem;
+  color: #fffaf0;
+  background:
+    radial-gradient(circle at 50% 42%, rgb(255 219 145 / 0.28), transparent 38%),
+    rgb(7 18 43 / 0.88);
+  pointer-events: none;
+  animation: celebration-fade 8s ease both;
+}
+.celebration-message {
+  position: relative;
+  z-index: 1;
+  max-width: 34rem;
+  text-align: center;
+  text-shadow: 0 3px 18px rgb(0 0 0 / 0.35);
+  animation: celebration-pop 850ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+.celebration-message h2 {
+  font-size: clamp(2.8rem, 9vw, 5.5rem);
+  font-weight: 700;
+  line-height: 1.05;
+}
+.celebration-message p {
+  margin-top: 1rem;
+  font-size: clamp(1.25rem, 4vw, 2rem);
+}
+.celebration-fall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.celebration-decoration {
+  position: absolute;
+  top: -12vh;
+  animation: celebration-fall 5.5s linear infinite;
+}
+@keyframes celebration-fade {
+  0% { opacity: 0; }
+  7%, 90% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes celebration-pop {
+  from { transform: translateY(28px) scale(0.82); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes celebration-fall {
+  to { transform: translate3d(18px, 120vh, 0) rotate(1turn); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .celebration-overlay { animation: none; }
+  .celebration-message { animation: none; }
+  .celebration-decoration { animation: none; }
+}
