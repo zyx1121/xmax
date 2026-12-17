@@ -240,19 +240,40 @@ body {
   animation: celebration-fall 5.5s linear infinite;
 }
 @keyframes celebration-fade {
-  0% { opacity: 0; }
-  7%, 90% { opacity: 1; }
-  100% { opacity: 0; }
+  0% {
+    opacity: 0;
+  }
+  7%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 @keyframes celebration-pop {
-  from { transform: translateY(28px) scale(0.82); opacity: 0; }
-  to { transform: translateY(0) scale(1); opacity: 1; }
+  from {
+    transform: translateY(28px) scale(0.82);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
 }
 @keyframes celebration-fall {
-  to { transform: translate3d(18px, 120vh, 0) rotate(1turn); }
+  to {
+    transform: translate3d(18px, 120vh, 0) rotate(1turn);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .celebration-overlay { animation: none; }
-  .celebration-message { animation: none; }
-  .celebration-decoration { animation: none; }
+  .celebration-overlay {
+    animation: none;
+  }
+  .celebration-message {
+    animation: none;
+  }
+  .celebration-decoration {
+    animation: none;
+  }
 }
