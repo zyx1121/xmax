@@ -73,6 +73,11 @@ export function Tree({
   }, [paused])
   const [progress, setProgress] = useState(0)
   const [failed, setFailed] = useState(false)
+  const [allNotesOpen, setAllNotesOpen] = useState(false)
+  const [hostOpen, setHostOpen] = useState(false)
+  const [celebrating, setCelebrating] = useState(false)
+  const lastCelebrationId = useRef<number | null>(null)
+  const celebrationTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const dark = useDark()
   const night = useRef<((on: boolean) => void) | null>(null)
   const darkRef = useRef(dark)
@@ -146,12 +151,31 @@ export function Tree({
     const res = await fetch("/api/notes", { cache: "no-store" }).catch(
       () => null
     )
-    if (res?.ok) setNotes((await res.json()).notes)
+    if (!res?.ok) return
+    const data = (await res.json()) as {
+      notes: Note[]
+      celebration: { id: number; startedAt: number } | null
+    }
+    setNotes(data.notes)
+    const eventId = data.celebration?.id ?? 0
+    if (lastCelebrationId.current === null) {
+      // Do not replay an old celebration for someone who opens the page later.
+      lastCelebrationId.current = eventId
+    } else if (eventId > lastCelebrationId.current) {
+      lastCelebrationId.current = eventId
+      setCelebrating(true)
+      if (celebrationTimer.current) clearTimeout(celebrationTimer.current)
+      celebrationTimer.current = setTimeout(() => setCelebrating(false), 8000)
+    }
   }, [])
 
   useEffect(() => {
+    void load()
     const id = setInterval(load, 5000)
-    return () => clearInterval(id)
+    return () => {
+      clearInterval(id)
+      if (celebrationTimer.current) clearTimeout(celebrationTimer.current)
+    }
   }, [load])
 
   const placed = useMemo(
@@ -235,6 +259,22 @@ export function Tree({
       <main className="relative flex h-dvh flex-col items-center justify-center gap-2 overflow-hidden pt-4 pb-2">
         <h1 className="sr-only">Christmas Tree</h1>
         <Countdown />
+        <div className="pointer-events-none absolute inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[170] flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => setHostOpen(true)}
+            className="pointer-events-auto rounded-full bg-[var(--bg)]/85 px-3 py-1.5 text-sm font-bold shadow-md backdrop-blur transition-transform hover:scale-105 active:scale-95"
+          >
+            🎉 Host
+          </button>
+          <button
+            type="button"
+            onClick={() => setAllNotesOpen(true)}
+            className="pointer-events-auto rounded-full bg-[var(--bg)]/85 px-3 py-1.5 text-sm font-bold shadow-md backdrop-blur transition-transform hover:scale-105 active:scale-95"
+          >
+            📝 All notes ({notes.length})
+          </button>
+        </div>
         {/* On a phone the view crops into the tree so notes stay big enough to tap. */}
         <div
           className="stage-crop relative isolate aspect-[4/5] w-full cursor-grab overflow-hidden select-none active:cursor-grabbing sm:aspect-square sm:w-[min(92vw,calc(100dvh-11rem))] sm:overflow-visible"
@@ -382,6 +422,19 @@ export function Tree({
         color={paperOf(Math.max(0, ...notes.map((n) => n.id)) + 1)}
       />
 
+      <NotesWall
+        notes={notes}
+        open={allNotesOpen}
+        onOpenChange={setAllNotesOpen}
+        onSelect={(note) => {
+          setAllNotesOpen(false)
+          goTo(note)
+          setOpen(note)
+        }}
+      />
+      <HostControl open={hostOpen} onOpenChange={setHostOpen} />
+      <CelebrationOverlay active={celebrating} />
+
       <Sheet
         open={open !== null}
         onOpenChange={(o) => !o && setOpen(null)}
@@ -484,16 +537,172 @@ function Share({ note }: { note: Note }) {
 }
 
 /** A modal with no window chrome: the content floats on a dim night. */
+function NotesWall({
+  notes,
+  open,
+  onOpenChange,
+  onSelect,
+}: {
+  notes: Note[]
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onSelect: (note: Note) => void
+}) {
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange} label="All notes" wide>
+      <section className="rounded-3xl bg-[var(--bg)] p-4 shadow-2xl">
+        <header className="mb-3 text-center">
+          <h2 className="text-2xl font-bold">All notes</h2>
+          <p className="text-sm opacity-70">{notes.length} messages on the tree</p>
+        </header>
+        {notes.length === 0 ? (
+          <p className="py-12 text-center text-lg">Be the first to leave a note!</p>
+        ) : (
+          <div className="grid max-h-[68dvh] grid-cols-1 gap-3 overflow-y-auto p-1 sm:grid-cols-2">
+            {[...notes].reverse().map((note) => (
+              <button
+                key={note.id}
+                type="button"
+                onClick={() => onSelect(note)}
+                className="sticky-wrap block text-left transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                style={{ "--paper": paperOf(note.id) } as React.CSSProperties}
+              >
+                <span className="sticky flex min-h-28 flex-col p-3">
+                  <span className="line-clamp-4 text-lg leading-snug break-words">
+                    {note.text}
+                  </span>
+                  <span className="mt-2 text-right text-sm font-bold">{note.name}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+    </Sheet>
+  )
+}
+
+function HostControl({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const [token, setToken] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!token || busy) return
+    setBusy(true)
+    setError(null)
+    const res = await fetch("/api/celebration", {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}` },
+    }).catch(() => null)
+    setBusy(false)
+    if (!res) return setError("Couldn’t reach the server. Try again.")
+    if (res.status === 401) return setError("That host key was not accepted.")
+    if (!res.ok) return setError("Couldn’t start the celebration. Try again.")
+    setToken("")
+    onOpenChange(false)
+  }
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) {
+          setToken("")
+          setError(null)
+        }
+        onOpenChange(next)
+      }}
+      label="Host controls"
+    >
+      <form
+        onSubmit={submit}
+        className="rounded-3xl bg-[var(--bg)] p-6 text-center shadow-2xl"
+      >
+        <div className="mb-3 text-5xl">🎄</div>
+        <h2 className="mb-2 text-2xl font-bold">Host controls</h2>
+        <p className="mb-5 text-base opacity-75">
+          Enter the host key to send a Christmas greeting to everyone viewing the tree.
+        </p>
+        <label htmlFor="host-key" className="mb-2 block text-left text-sm font-bold">
+          Host key
+        </label>
+        <input
+          id="host-key"
+          type="password"
+          autoComplete="off"
+          value={token}
+          onChange={(e) => setToken(e.target.value)}
+          className="w-full rounded-xl border border-[var(--ink)]/20 bg-transparent px-3 py-2 text-base outline-none focus:border-[var(--ink)]/60"
+          required
+        />
+        {error && <p role="alert" className="mt-3 text-sm text-[var(--error)]">{error}</p>}
+        <button
+          type="submit"
+          disabled={busy || !token}
+          className="mt-5 w-full rounded-full bg-[var(--ink)] px-5 py-3 text-lg font-bold text-[var(--bg)] transition-transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-40"
+        >
+          {busy ? "Sending…" : "✨ Merry Christmas! ✨"}
+        </button>
+      </form>
+    </Sheet>
+  )
+}
+
+function CelebrationOverlay({ active }: { active: boolean }) {
+  if (!active) return null
+  const decorations = Array.from({ length: 24 }, (_, i) => ({
+    symbol: ["❄️", "✨", "⭐", "🎁", "🎄"][i % 5],
+    left: `${(i * 37) % 100}%`,
+    delay: `${(i % 8) * -0.7}s`,
+    size: `${18 + (i % 4) * 8}px`,
+  }))
+  return (
+    <div className="celebration-overlay" role="status" aria-live="polite">
+      <div className="celebration-fall" aria-hidden="true">
+        {decorations.map((item, i) => (
+          <span
+            key={i}
+            className="celebration-decoration"
+            style={{
+              left: item.left,
+              animationDelay: item.delay,
+              fontSize: item.size,
+            }}
+          >
+            {item.symbol}
+          </span>
+        ))}
+      </div>
+      <div className="celebration-message">
+        <div className="mb-4 text-6xl">🎄</div>
+        <h2>Merry Christmas!</h2>
+        <p>Wishing you joy, peace, and love.</p>
+        <div className="mt-5 text-4xl">✨ ❄️ 🎁</div>
+      </div>
+    </div>
+  )
+}
+
 function Sheet({
   open,
   onOpenChange,
   label,
   children,
+  wide = false,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   label: string
   children: React.ReactNode
+  wide?: boolean
 }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -501,7 +710,10 @@ function Sheet({
         <Dialog.Backdrop className="fixed inset-0 z-[200] bg-[var(--backdrop)] backdrop-blur-sm transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
         <Dialog.Popup
           aria-label={label}
-          className="fixed top-1/2 left-1/2 z-[201] w-[min(92vw,26rem)] -translate-x-1/2 -translate-y-1/2 outline-none"
+          className={cn(
+            "fixed top-1/2 left-1/2 z-[201] -translate-x-1/2 -translate-y-1/2 outline-none",
+            wide ? "w-[min(94vw,44rem)]" : "w-[min(92vw,26rem)]"
+          )}
         >
           <Dialog.Title className="sr-only">{label}</Dialog.Title>
           {children}
