@@ -31,6 +31,10 @@ function open() {
       h REAL NOT NULL,
       created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
     );
+    CREATE TABLE IF NOT EXISTS celebrations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      started_at INTEGER NOT NULL
+    );
   `)
   return db
 }
@@ -67,4 +71,27 @@ export function getNote(id: number): Note | undefined {
     .get(id) as Note | undefined
   // node:sqlite rows have a null prototype, which React will not pass on.
   return row && { ...row }
+}
+
+
+export type Celebration = {
+  id: number
+  startedAt: number
+}
+
+export function getCelebration(): Celebration | null {
+  const row = open()
+    .prepare(
+      "SELECT id, started_at AS startedAt FROM celebrations ORDER BY id DESC LIMIT 1"
+    )
+    .get() as Celebration | undefined
+  return row ? { ...row } : null
+}
+
+export function startCelebration(): Celebration {
+  return open()
+    .prepare(
+      "INSERT INTO celebrations (started_at) VALUES (?) RETURNING id, started_at AS startedAt"
+    )
+    .get(Date.now()) as Celebration
 }
