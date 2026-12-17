@@ -1,13 +1,13 @@
 import { timingSafeEqual } from "node:crypto"
 
-import { addNote, deleteNote, listNotes, NAME_MAX, TEXT_MAX } from "@/lib/notes"
+import { addNote, deleteNote, getCelebration, listNotes, NAME_MAX, TEXT_MAX } from "@/lib/notes"
 import { freeSpot } from "@/lib/scene"
 import scene from "@/public/scene.json"
 
 export const dynamic = "force-dynamic"
 
 export function GET() {
-  return Response.json({ notes: listNotes() })
+  return Response.json({ notes: listNotes(), celebration: getCelebration() })
 }
 
 // Allow a large group to share one public IP while retaining an abuse limit.
