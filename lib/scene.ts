@@ -85,7 +85,7 @@ export function freeSpot(
   const front = frontTheta(scene, frame)
   let best = { theta: front, h: 0.45 }
   let bestScore = -1
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 120; i++) {
     const theta = front + (Math.random() * 2 - 1) * 40
     const h = H_MIN + Math.random() * (H_MAX - H_MIN)
     let score = Infinity
